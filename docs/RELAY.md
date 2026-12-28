@@ -16,10 +16,10 @@ In relay and direct mode the home server obtains a Let's Encrypt certificate for
 
 You need a domain name you control and a Linux VPS with a public IP (the smallest size is plenty).
 
-1. **Build** a binary with wired support (needs Go and Rust):
+1. **Build** a binary with wired support (needs Go and a C compiler; it downloads wired's library from its release):
 
    ```sh
-   WIRED_DIR=~/src/wired scripts/build-wired.sh bin/nubilo linux/amd64
+   scripts/build-wired.sh bin/nubilo linux/amd64
    ```
 
    `nubilo version` prints `wired: yes`. Default `go build` produces binaries without wired (`wired: no`) that can run in lan or direct mode.
@@ -93,7 +93,7 @@ Without inbound UDP on the VM, traffic flows on wired's relay path (through the 
 
 ## Upgrading wired
 
-The relay and the home server must link the same wired protocol version: a node on another version can join as a member but gets no path (`nubilo relay members` shows `path=none`, and the relay logs `dial web@home: timed out`). `scripts/build-wired.sh` builds the wired release in `go.mod`, and `nubilo version` prints its commit (such as `wired: ca45dfbf1544`); compare it on both machines.
+The relay and the home server must link the same wired protocol version: a node on another version can join as a member but gets no path (`nubilo relay members` shows `path=none`, and the relay logs `dial web@home: timed out`). `scripts/build-wired.sh` links the wired release in `go.mod`, and `nubilo version` prints its commit (such as `wired: ca45dfbf1544`); compare it on both machines.
 
 A home server and relay that both have the updater (`nubilo update`) do this on their own: the home server tells the relay to update first, over the overlay, then updates itself; a relay whose home server doesn't reconnect within 10 minutes rolls back. By hand (a relay from before the updater, or updates turned off), upgrade both together, relay first:
 
@@ -164,4 +164,4 @@ Verified locally (loopback ports instead of 443/80, no ACME): HTTPS through the 
 ## Limits
 
 - The relay passes the client address to the home server in a PROXY v1 header, so per-IP rate limits and logs see real clients (trusted only on the overlay listener; see SECURITY.md §15).
-- Builds with wired are only produced for targets where `scripts/build-wired.sh` can compile the Rust library (linux amd64/arm64 and darwin arm64 in practice).
+- Builds with wired are only produced for targets wired has a release library for: linux amd64/arm64 and darwin arm64. `WIRED_SRC=<checkout> scripts/build-wired.sh` compiles it for others, with Rust.

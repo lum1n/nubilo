@@ -12,9 +12,9 @@
 #
 #   xcrun notarytool store-credentials lapp-notary --apple-id <you> --team-id <team>
 #
-# The bundled `nubilo` CLI is built with relay support when a wired checkout
-# is found (WIRED_DIR, default ../wired), without it otherwise. Set
-# NUBILO_CLI_SOURCE to bundle an existing binary instead.
+# The bundled `nubilo` CLI is built with relay support, except on an Intel
+# Mac: wired has no release build for it, so set WIRED_SRC to a wired checkout
+# there. Set NUBILO_CLI_SOURCE to bundle an existing binary instead.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP_DIR="$ROOT/apps/Nubilo"
@@ -47,14 +47,13 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 
 # 1. The nubilo CLI the app runs from Contents/Helpers.
 if [[ -z "${NUBILO_CLI_SOURCE:-}" ]]; then
-  WIRED_DIR="${WIRED_DIR:-$ROOT/../wired}"
   export NUBILO_CLI_SOURCE="$ROOT/bin/nubilo"
-  if [[ -e "$WIRED_DIR/.git" ]]; then
+  if [[ "$GOARCH_T" == arm64 || -n "${WIRED_SRC:-}" ]]; then
     echo "==> nubilo CLI with relay support ($VERSION)"
-    WIRED_DIR="$WIRED_DIR" NUBILO_VERSION="$VERSION" \
+    NUBILO_VERSION="$VERSION" \
       "$ROOT/scripts/build-wired.sh" "$NUBILO_CLI_SOURCE" "darwin/$GOARCH_T"
   else
-    echo "==> nubilo CLI without relay support (no wired checkout at $WIRED_DIR)"
+    echo "==> nubilo CLI without relay support (no wired release for Intel Macs; set WIRED_SRC)"
     (cd "$ROOT" && go build -trimpath \
       -ldflags "-X nubilo/internal/version.String=$VERSION" \
       -o "$NUBILO_CLI_SOURCE" ./cmd/nubilo)

@@ -19,25 +19,22 @@ jobs:
           # Older Ubuntu = older glibc = runs on more Linux hosts.
           - { runner: ubuntu-22.04, os: linux, arch: amd64 }
           - { runner: ubuntu-22.04-arm, os: linux, arch: arm64 }
-          - { runner: macos-14, os: darwin, arch: arm64 }
+          - { runner: macos-15, os: darwin, arch: arm64 }
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: lum1n/wired
-          path: wired
-          fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - uses: dtolnay/rust-toolchain@stable
       - name: Test
         run: go test ./...
       - name: Build
+        env:
+          # Otherwise the Mac binary only runs on the runner's macOS or newer.
+          MACOSX_DEPLOYMENT_TARGET: "14.0"
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          NUBILO_VERSION="$VERSION" WIRED_DIR="$PWD/wired" \
+          NUBILO_VERSION="$VERSION" \
             scripts/build-wired.sh "dist/nubilo-${{ matrix.os }}-${{ matrix.arch }}"
           dist/nubilo-${{ matrix.os }}-${{ matrix.arch }} version | grep -q "^$VERSION "
       - uses: actions/upload-artifact@v4
@@ -52,11 +49,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/checkout@v4
-        with:
-          repository: lum1n/wired
-          path: wired
-          fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -69,9 +61,8 @@ jobs:
           NUBILO_RELEASE_KEY: ${{ secrets.NUBILO_RELEASE_KEY }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          COMMIT="$(WIRED_DIR="$PWD/wired" scripts/wired-commit.sh)"
-          PROTOCOL="$(git -C wired show "$COMMIT:crates/wired-core/src/proto.rs" | sed -n 's/^pub const PROTOCOL_VERSION: u8 = \([0-9]*\);/\1/p')"
-          [ -n "$PROTOCOL" ] || { echo "no protocol version found in wired $COMMIT" >&2; exit 1; }
+          WIRED="$(scripts/wired-release.sh info)"
+          read -r _ COMMIT PROTOCOL <<<"$WIRED"
           # Release notes: the tag's message.
           git tag -l --format='%(contents)' "$GITHUB_REF_NAME" > notes.md
           [ -s notes.md ] || echo "Nubilo $VERSION" > notes.md
