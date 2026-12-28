@@ -1,5 +1,5 @@
 # Publishes a release servers update from (internal/update): push a tag
-# vX.Y.Z. Each platform's nubilo is built with wired at the commit go.mod
+# vX.Y.Z. Each platform's nubilo is built with the wired release go.mod
 # names; the manifest is signed with NUBILO_RELEASE_KEY and checked against
 # the public key compiled into nubilo before anything is published.
 name: release
@@ -69,8 +69,9 @@ jobs:
           NUBILO_RELEASE_KEY: ${{ secrets.NUBILO_RELEASE_KEY }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          COMMIT="$(awk '$1 == "github.com/lum1n/wired/bindings/go" { print $2 }' go.mod | grep -oE '[0-9a-f]{12}$')"
+          COMMIT="$(WIRED_DIR="$PWD/wired" scripts/wired-commit.sh)"
           PROTOCOL="$(git -C wired show "$COMMIT:crates/wired-core/src/proto.rs" | sed -n 's/^pub const PROTOCOL_VERSION: u8 = \([0-9]*\);/\1/p')"
+          [ -n "$PROTOCOL" ] || { echo "no protocol version found in wired $COMMIT" >&2; exit 1; }
           # Release notes: the tag's message.
           git tag -l --format='%(contents)' "$GITHUB_REF_NAME" > notes.md
           [ -s notes.md ] || echo "Nubilo $VERSION" > notes.md

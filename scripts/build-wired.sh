@@ -7,10 +7,11 @@
 #
 #   WIRED_DIR=~/repos/wired scripts/build-wired.sh [out] [goos/goarch]
 #
-# The library is built from the wired commit go.mod names, in a temporary
+# The library is built from the wired release go.mod names, in a temporary
 # worktree of WIRED_DIR, whatever that checkout has checked out: nodes on
 # different wired protocol versions cannot reach each other, so every
-# nubilo binary must link the same wired. WIRED_REF overrides the commit.
+# nubilo binary must link the same wired. WIRED_REF (a tag or commit)
+# overrides it.
 #
 # Cross builds need the matching Rust target and C toolchain, e.g.
 #   rustup target add aarch64-unknown-linux-gnu  (linux/arm64)
@@ -27,20 +28,7 @@ if [[ ! -d "$WIRED_DIR/.git" && ! -f "$WIRED_DIR/.git" ]]; then
   exit 2
 fi
 
-# The commit: the last 12 hex digits of a pseudo-version
-# (v0.0.0-20261029063154-4750c849d521), else the version as a tag.
-MOD_VERSION="$(awk '$1 == "github.com/lum1n/wired/bindings/go" { print $2 }' "$ROOT/go.mod")"
-if [[ -n "${WIRED_REF:-}" ]]; then
-  REF="$WIRED_REF"
-elif [[ "$MOD_VERSION" =~ -([0-9a-f]{12})$ ]]; then
-  REF="${BASH_REMATCH[1]}"
-else
-  REF="$MOD_VERSION"
-fi
-if ! git -C "$WIRED_DIR" rev-parse -q --verify "$REF^{commit}" >/dev/null; then
-  git -C "$WIRED_DIR" fetch -q origin
-fi
-COMMIT="$(git -C "$WIRED_DIR" rev-parse --verify "$REF^{commit}")"
+COMMIT="$(WIRED_DIR="$WIRED_DIR" "$ROOT/scripts/wired-commit.sh")"
 
 TMP="$(mktemp -d)"
 SRC="$TMP/wired"
