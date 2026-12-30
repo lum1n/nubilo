@@ -97,7 +97,7 @@ default `lapp-notary`; create one with
 `bin/nubilo` at the repository root and signs it. Build it first:
 
 ```sh
-scripts/build-wired.sh                 # with relay support (needs a wired checkout)
+scripts/build-wired.sh                 # with relay support (downloads wired's library)
 go build -o bin/nubilo ./cmd/nubilo    # without relay support
 ```
 
